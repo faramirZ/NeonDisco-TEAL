@@ -1,5 +1,6 @@
 process COMPILE_PVACBIND {
     tag "${sampleName}"
+    label 'compilePvacbind'
     cache false
 
     publishDir {

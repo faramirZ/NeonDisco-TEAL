@@ -56,4 +56,4 @@ STAR \
     --chimOutType Junctions WithinBAM \
     --chimSegmentMin 10 \
     --chimJunctionOverhangMin 10
-    
+

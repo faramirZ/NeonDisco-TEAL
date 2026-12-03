@@ -33,5 +33,4 @@ pvacbind run "$fasta" "$sample" "$alleles" \
     "$outdir" \
     --iedb-install-directory /opt/iedb \
     --allele-specific-binding-thresholds \
-    --netmhc-stab \
     -e1 "$size" -t "$threads" "${extra[@]}"

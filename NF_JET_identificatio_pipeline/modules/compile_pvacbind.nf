@@ -17,18 +17,25 @@ process COMPILE_PVACBIND {
           emit: results
 
     exec:
-    // Combine one kind of pVACbind report across peptide sizes 8-11.
-    // Columns are matched by name; a size missing a column gets NA.
-    def combine = { String reportType, String outputName ->
+    // One entry per pVACbind report type to combine across peptide sizes 8-11.
+    def jobs = [
+        [reportType: 'filtered',     outputName: "${sampleName}_combined_filtered.tsv"],
+        [reportType: 'all_epitopes', outputName: "${sampleName}_combined_all_epitopes.tsv"]
+    ]
+
+    jobs.each { job ->
         def reports = []
         def allColumns = []
 
+        // Read each header first so the output includes every column.
         resultDirs.each { dir ->
             def size = dir.name - 'pvacbind_size'
-            def report = dir.resolve("MHC_Class_I/${sampleName}.MHC_I.${reportType}.tsv")
+            def report = dir.resolve("MHC_Class_I/${sampleName}.MHC_I.${job.reportType}.tsv")
             if (!report.exists()) return
 
-            def header = report.toFile().withReader('UTF-8') { reader -> reader.readLine() }
+            def header = report.toFile().withReader('UTF-8') { reader ->
+                reader.readLine()
+            }
             if (!header) error "Missing header in ${report}"
 
             def columns = header.split('\t', -1).toList()
@@ -42,20 +49,26 @@ process COMPILE_PVACBIND {
             reports.add([size: size, file: report, columns: columns])
         }
 
-        if (reports.isEmpty()) error "No ${reportType} reports found for ${sampleName}"
+        if (reports.isEmpty()) {
+            error "No ${job.reportType} reports found for ${sampleName}"
+        }
 
-        task.workDir.resolve(outputName).toFile().withWriter('UTF-8') { writer ->
+        def outputFile = task.workDir.resolve(job.outputName)
+        outputFile.toFile().withWriter('UTF-8') { writer ->
             writer.write("Size\t${allColumns.join('\t')}\n")
 
             reports.each { report ->
-                def positions = allColumns.collect { column -> report.columns.indexOf(column) }
+                // Find each output column's position in this particular report.
+                def positions = allColumns.collect { column ->
+                    report.columns.indexOf(column)
+                }
 
                 report.file.toFile().withReader('UTF-8') { reader ->
-                    reader.readLine()          // skip this report's header
+                    reader.readLine()  // skip this report's header
                     def lineNumber = 1
 
                     reader.eachLine { line ->
-                        lineNumber++
+                        lineNumber = lineNumber + 1
                         if (line.isEmpty()) return
 
                         def fields = line.split('\t', -1)
@@ -63,14 +76,13 @@ process COMPILE_PVACBIND {
                             error "Wrong number of fields in ${report.file} at line ${lineNumber}"
                         }
 
-                        def values = positions.collect { p -> p < 0 ? 'NA' : fields[p] }
+                        def values = positions.collect { position ->
+                            position < 0 ? 'NA' : fields[position]
+                        }
                         writer.write("${report.size}\t${values.join('\t')}\n")
                     }
                 }
             }
         }
     }
-
-    combine('filtered',     "${sampleName}_combined_filtered.tsv")
-    combine('all_epitopes', "${sampleName}_combined_all_epitopes.tsv")
 }

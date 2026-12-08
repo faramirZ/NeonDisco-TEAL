@@ -28,9 +28,28 @@ if [[ ${KEEP_TMP:-false} == true ]]; then
     extra+=(-k)
 fi
 
-pvacbind run "$fasta" "$sample" "$alleles" \
-    NetMHCpan NetMHCpanEL MHCflurryEL BigMHC_IM PRIME DeepImmuno \
-    "$outdir" \
-    --iedb-install-directory /opt/iedb \
-    --allele-specific-binding-thresholds \
-    -e1 "$size" -t "$threads" "${extra[@]}"
+# Attempts with --netmhc-stab before giving up on stability prediction.
+stab_attempts="${STAB_ATTEMPTS:-3}"
+
+run_pvacbind() {
+    pvacbind run "$fasta" "$sample" "$alleles" \
+        NetMHCpan NetMHCpanEL MHCflurryEL BigMHC_IM PRIME DeepImmuno \
+        "$outdir" \
+        --iedb-install-directory /opt/iedb \
+        --allele-specific-binding-thresholds \
+        "$@" \
+        -e1 "$size" -t "$threads" "${extra[@]}"
+}
+
+for attempt in $(seq 1 "$stab_attempts"); do
+    echo "pVACbind attempt ${attempt}/${stab_attempts} with --netmhc-stab for ${sample} size ${size}" >&2
+    if run_pvacbind --netmhc-stab; then
+        exit 0
+    fi
+    echo "WARNING: attempt ${attempt} failed for ${sample} size ${size}" >&2
+    rm -rf "$outdir"
+    mkdir -p "$outdir"
+done
+
+echo "WARNING: stability prediction unavailable for ${sample} size ${size}; running without --netmhc-stab" >&2
+run_pvacbind

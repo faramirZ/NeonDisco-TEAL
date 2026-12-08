@@ -51,5 +51,5 @@ for attempt in $(seq 1 "$stab_attempts"); do
     mkdir -p "$outdir"
 done
 
-echo "WARNING: stability prediction unavailable for ${sample} size ${size}; running without --netmhc-stab" >&2
-run_pvacbind
+echo "WARNING: stability prediction unavailable for ${sample} size ${size}; skipping pVACbind prediction step" > pVACbind_netMHCstab.txt
+

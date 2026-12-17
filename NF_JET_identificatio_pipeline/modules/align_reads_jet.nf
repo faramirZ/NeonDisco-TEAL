@@ -5,7 +5,8 @@ process ALIGN_READS_JET {
     container "${params.container__preproc}"
     publishDir {
         "${params.outputDir}/STAR-alignments/${sampleName}/processed_calls"
-    }, mode: 'copy'
+    }, mode: 'copy',
+       pattern: '*{Chimeric.out.junction,SJ.out.tab,Log.final.out,ReadsPerGene.out.tab}'
 
     input:
     tuple val(sampleName), path(reads, stageAs: 'reads??/*')

@@ -6,7 +6,8 @@ process IDENTIFY_JETS {
 
     publishDir {
         "${params.outputDir}/JET-identification/${sampleName}"
-    }, mode: 'copy'
+    }, mode: 'copy',
+       pattern: '*_Fusions_chim2.junc2.size*'
 
     input:
     tuple val(sampleName),
@@ -35,12 +36,7 @@ process IDENTIFY_JETS {
           path("${sampleName}_Fusions_chim2.junc2.size*.genomic.txt",
                arity: '4'),
           emit: genomic_sequences
-
-    tuple val(sampleName),
-          path("${sampleName}_Fusions_chim2.junc2.size*.RData",
-               arity: '4'),
-          emit: rdata
-
+          
     script:
     """
     set -euo pipefail

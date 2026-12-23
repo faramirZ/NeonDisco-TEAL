@@ -43,16 +43,32 @@ run_pvacbind() {
         -e1 "$size" -t "$threads" "${extra[@]}"
 }
 
-for attempt in $(seq 1 "$stab_attempts"); do
-    echo "pVACbind attempt ${attempt}/${stab_attempts} with --netmhc-stab for ${sample} size ${size}" >&2
-    if run_pvacbind --netmhc-stab; then
-        echo "OK: ${sample} size ${size} completed on attempt ${attempt}" | tee "$status_file" >&2
+if run_pvacbind; then
+    echo "OK: ${sample} size ${size} completed" | tee "$status_file" >&2
+    echo "Start netmhc-stab run for ${sample} size ${size}" >&2
+    if pvacbind netmhc_stab "pvacbind_size${size}/MHC_Class_I/${sample}.MHC_I.all_epitopes.tsv" "pvacbind_size${size}/MHC_Class_I/${sample}_netMHCstab.MHC_I.all_epitopes.tsv"
+    then
+        echo "OK: ${sample} size ${size} netmhc-stab completed" | tee "$status_file" >&2
+        exit 0
+    else
+        echo "WARNING: ${sample} size ${size} netmhc-stab failed" >&2
         exit 0
     fi
-    echo "WARNING: attempt ${attempt} failed for ${sample} size ${size}" >&2
-    rm -rf "$outdir"
-    mkdir -p "$outdir"
-done
+    exit 0
+else
+    echo "WARNING:pVACbind run ${sample} size ${size} failed" >&2
+    exit 0
+fi
 
-echo "SKIPPED: ${sample} size ${size} gave up after ${stab_attempts} attempts; no predictions for this size" | tee "$status_file" >&2
-exit 0
+### netmhc-stab is currently disabled because it is not working properly with the current version of pVACbind. The following code is commented out until this issue is resolved.
+# #for attempt in $(seq 1 "$stab_attempts"); do
+# #    sleep 5
+# #    echo "pVACbind attempt ${attempt}/${stab_attempts} with --netmhc-stab for ${sample} size ${size}" >&2
+# #    if run_pvacbind --netmhc-stab; then
+# #        echo "OK: ${sample} size ${size} completed on attempt ${attempt}" | tee "$status_file" >&2
+# #        exit 0
+#     fi
+#     echo "WARNING: attempt ${attempt} failed for ${sample} size ${size}" >&2
+#     rm -rf "$outdir"
+#     mkdir -p "$outdir"
+# done

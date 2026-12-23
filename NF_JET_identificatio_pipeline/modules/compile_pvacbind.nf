@@ -19,8 +19,8 @@ process COMPILE_PVACBIND {
     exec:
     // One entry per pVACbind report type to combine across peptide sizes 8-11.
     def jobs = [
-        [reportType: 'filtered',     outputName: "${sampleName}_combined_filtered.tsv"],
-        [reportType: 'all_epitopes', outputName: "${sampleName}_combined_all_epitopes.tsv"]
+        [reportTypes: ['filtered.netMHCstab', 'filtered'], outputName: "${sampleName}_combined_filtered.tsv"],
+        [reportTypes: ['all_epitopes'],                    outputName: "${sampleName}_combined_all_epitopes.tsv"]
     ]
 
     jobs.each { job ->
@@ -30,8 +30,10 @@ process COMPILE_PVACBIND {
         // Read each header first so the output includes every column.
         resultDirs.each { dir ->
             def size = dir.name - 'pvacbind_size'
-            def report = dir.resolve("MHC_Class_I/${sampleName}.MHC_I.${job.reportType}.tsv")
-            if (!report.exists()) return
+            def report = job.reportTypes.collect { reportType ->
+                dir.resolve("MHC_Class_I/${sampleName}.MHC_I.${reportType}.tsv")
+            }.find { candidate -> candidate.exists() }
+            if (report == null) return
 
             def header = report.toFile().withReader('UTF-8') { reader ->
                 reader.readLine()
@@ -50,7 +52,7 @@ process COMPILE_PVACBIND {
         }
 
         if (reports.isEmpty()) {
-            error "No ${job.reportType} reports found for ${sampleName}"
+            error "No ${job.reportTypes[0]} reports found for ${sampleName}"
         }
 
         def outputFile = task.workDir.resolve(job.outputName)
